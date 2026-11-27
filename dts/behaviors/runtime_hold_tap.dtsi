@@ -1,0 +1,25 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Switch ZMK's built-in &lt / &mt to the runtime hold-tap driver.
+ *
+ * Include this AFTER <behaviors.dtsi>. Node names, labels and display names
+ * stay unchanged, so behavior local IDs (and keymaps saved by ZMK Studio /
+ * DYA Studio) remain valid.
+ *
+ * All hold-tap behaviors of a keyboard must use the same driver. Define your
+ * own hold-taps with
+ *     compatible = ZMK_RUNTIME_HOLD_TAP_COMPATIBLE;
+ */
+
+#pragma once
+
+#define ZMK_RUNTIME_HOLD_TAP_COMPATIBLE "zmk,behavior-runtime-hold-tap"
+
+&lt {
+    compatible = ZMK_RUNTIME_HOLD_TAP_COMPATIBLE;
+};
+
+&mt {
+    compatible = ZMK_RUNTIME_HOLD_TAP_COMPATIBLE;
+};

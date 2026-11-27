@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+
+config ZMK_RUNTIME_HOLD_TAP
+    bool "Runtime-configurable hold-tap behavior driver"
+    default y
+    depends on DT_HAS_ZMK_BEHAVIOR_RUNTIME_HOLD_TAP_ENABLED
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Hold-tap driver for the "zmk,behavior-runtime-hold-tap" compatible.
+      Behaves exactly like ZMK's stock hold-tap, but every tunable
+      (flavor, tapping-term-ms, quick-tap-ms, ...) lives in RAM so it can be
+      changed at runtime. Do not mix it with the stock "zmk,behavior-hold-tap"
+      compatible: both drivers would capture key events independently.
+
+if ZMK_RUNTIME_HOLD_TAP
+
+config ZMK_RUNTIME_HOLD_TAP_MAX_HELD
+    int "Max number of simultaneously held hold-taps"
+    default 10
+
+config ZMK_RUNTIME_HOLD_TAP_MAX_CAPTURED_EVENTS
+    int "Max number of captured events while a hold-tap is undecided"
+    default 40
+
+endif
+
+config ZMK_RUNTIME_HOLD_TAP_SETTINGS
+    bool "Persist hold-tap parameters and expose them via custom settings (DYA Studio)"
+    select SETTINGS
+    select ZMK_CUSTOM_SETTINGS
+    help
+      Registers one group of zmk-feature-custom-settings entries per
+      runtime hold-tap instance (subsystem "rt_holdtap"). Values are
+      persisted across reboot and show up in DYA Studio's Advanced Settings
+      when CONFIG_ZMK_CUSTOM_SETTINGS_STUDIO_RPC is enabled.
+      Has no effect when no runtime hold-tap instance exists. Enable it on
+      the central (or non-split) side only.

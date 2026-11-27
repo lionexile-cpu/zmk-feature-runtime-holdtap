@@ -1,0 +1,6 @@
+name: zmk-feature-runtime-holdtap
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    dts_root: .
