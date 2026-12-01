@@ -50,6 +50,15 @@ properties:
     type: array
     required: false
     default: []
+  hold-on-pointer-move:
+    type: int
+    required: false
+    default: 0
+    description: |
+      Decide HOLD as soon as the pointing device (trackball etc.) moves this many
+      counts (|X|+|Y|) while the hold-tap is undecided. 0 disables. Combine with
+      hold-while-undecided and a long tapping-term-ms for a "hold this key and
+      move the ball to scroll" key that otherwise always types.
   hold-trigger-key-positions-text:
     type: string
     required: false

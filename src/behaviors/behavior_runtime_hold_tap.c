@@ -34,6 +34,9 @@
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
 #include <zmk/events/keycode_state_changed.h>
+#if IS_ENABLED(CONFIG_ZMK_POINTING)
+#include <zephyr/input/input.h>
+#endif
 
 #if IS_ENABLED(CONFIG_ZMK_RUNTIME_HOLD_TAP_SETTINGS)
 #include <zephyr/settings/settings.h>
@@ -91,6 +94,8 @@ enum decision_moment {
     HT_OTHER_KEY_UP,
     HT_TIMER_EVENT,
     HT_QUICK_TAP,
+    // The pointing device moved while undecided (hold-on-pointer-move).
+    HT_POINTER_MOVE,
 };
 
 // Runtime-mutable tunables of one hold-tap instance.
@@ -140,6 +145,9 @@ struct behavior_hold_tap_config {
     const int32_t *default_hold_trigger_key_positions;
     size_t default_ignore_key_positions_len;
     const int32_t *default_ignore_key_positions;
+    // Pointer travel (sum of |REL_X|+|REL_Y| counts) that decides HOLD while
+    // undecided; 0 disables. See hold-on-pointer-move in the binding.
+    int32_t pointer_hold_threshold;
 #if IS_ENABLED(CONFIG_ZMK_RUNTIME_HOLD_TAP_SETTINGS)
     const struct rht_instance_settings *settings;
 #endif
@@ -492,6 +500,8 @@ static inline const char *decision_moment_str(enum decision_moment decision_mome
         return "quick-tap";
     case HT_TIMER_EVENT:
         return "timer";
+    case HT_POINTER_MOVE:
+        return "pointer-move";
     default:
         return "UNKNOWN STATUS";
     }
@@ -634,7 +644,11 @@ static void decide_hold_tap(struct active_hold_tap *hold_tap,
     }
 
     // If the hold-tap behavior is still undecided, attempt to decide it.
-    switch (hold_tap->params->flavor) {
+    if (decision_moment == HT_POINTER_MOVE) {
+        // Moving the pointer while holding is always a hold (e.g. scroll layer).
+        hold_tap->status = STATUS_HOLD_TIMER;
+    } else
+        switch (hold_tap->params->flavor) {
     case FLAVOR_HOLD_PREFERRED:
         decide_hold_preferred(hold_tap, decision_moment);
         break;
@@ -653,7 +667,9 @@ static void decide_hold_tap(struct active_hold_tap *hold_tap,
         return;
     }
 
-    decide_positional_hold(hold_tap);
+    if (decision_moment != HT_POINTER_MOVE) {
+        decide_positional_hold(hold_tap);
+    }
 
     // Since the hold-tap has been decided, clean up undecided_hold_tap and
     // execute the decided behavior.
@@ -664,6 +680,50 @@ static void decide_hold_tap(struct active_hold_tap *hold_tap,
     press_binding(hold_tap);
     release_captured_events();
 }
+
+#if IS_ENABLED(CONFIG_ZMK_POINTING)
+// hold-on-pointer-move: moving the trackball/trackpad while a hold-tap is
+// undecided decides it as HOLD. Input callbacks run on the input thread, so the
+// decision itself is deferred to the system work queue, where all other
+// hold-tap processing happens.
+static struct active_hold_tap *rht_pointer_target;
+static int64_t rht_pointer_target_ts;
+static int32_t rht_pointer_travel;
+
+static void rht_pointer_work_cb(struct k_work *work) {
+    ARG_UNUSED(work);
+    struct active_hold_tap *hold_tap = undecided_hold_tap;
+    if (hold_tap == NULL || hold_tap != rht_pointer_target ||
+        hold_tap->timestamp != rht_pointer_target_ts) {
+        return;
+    }
+    decide_hold_tap(hold_tap, HT_POINTER_MOVE);
+}
+
+static K_WORK_DEFINE(rht_pointer_work, rht_pointer_work_cb);
+
+static void rht_pointer_input_cb(struct input_event *evt, void *user_data) {
+    ARG_UNUSED(user_data);
+    if (evt->type != INPUT_EV_REL || (evt->code != INPUT_REL_X && evt->code != INPUT_REL_Y)) {
+        return;
+    }
+    struct active_hold_tap *hold_tap = undecided_hold_tap;
+    if (hold_tap == NULL || hold_tap->config->pointer_hold_threshold <= 0) {
+        return;
+    }
+    if (hold_tap != rht_pointer_target || hold_tap->timestamp != rht_pointer_target_ts) {
+        rht_pointer_target = hold_tap;
+        rht_pointer_target_ts = hold_tap->timestamp;
+        rht_pointer_travel = 0;
+    }
+    rht_pointer_travel += abs(evt->value);
+    if (rht_pointer_travel >= hold_tap->config->pointer_hold_threshold) {
+        k_work_submit(&rht_pointer_work);
+    }
+}
+
+INPUT_CALLBACK_DEFINE(NULL, rht_pointer_input_cb, NULL);
+#endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
 static void decide_retro_tap(struct active_hold_tap *hold_tap) {
     if (!hold_tap->params->retro_tap) {
@@ -1307,6 +1367,7 @@ static const char *const rht_flavor_option_labels[RHT_FLAVOR_COUNT] = {
         .default_hold_while_undecided = DT_INST_PROP(n, hold_while_undecided),                     \
         .default_hold_while_undecided_linger = DT_INST_PROP(n, hold_while_undecided_linger),       \
         .default_retro_tap = DT_INST_PROP(n, retro_tap),                                           \
+        .pointer_hold_threshold = DT_INST_PROP_OR(n, hold_on_pointer_move, 0),                       \
         .default_hold_trigger_on_release = DT_INST_PROP(n, hold_trigger_on_release),               \
         .default_hold_trigger_key_positions = hold_trigger_key_positions_##n,                      \
         .default_hold_trigger_key_positions_len =                                                  \
