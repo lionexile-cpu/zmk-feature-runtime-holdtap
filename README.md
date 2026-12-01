@@ -36,6 +36,10 @@ ZMK のホールドタップ（`&lt` / `&mt` / 自作ホールドタップ）の
 | `trigger_positions` | `hold-trigger-key-positions` | 文字列 | 長押しを許可するキー位置。`"5-9, 15-19, 32"` のようにカンマ区切り・範囲指定可。空で無効 |
 | `ignore_positions` | `ignore-key-positions` | 文字列 | 判定に使わないキー位置（同じ書式） |
 
+`hold-on-pointer-move = <N>;` を書くと、判定前にトラックボール等が N カウント動いた時点で長押しに確定します（devicetree のみ・実行時設定なし）。
+`hold-while-undecided` と長い `tapping-term-ms`、存在しないキー位置だけを並べた `hold-trigger-key-positions`（他のキーは必ず単押し）と組み合わせると、
+「押しながらボールを動かしたときだけスクロールレイヤー、それ以外は必ず文字」というキーを作れます。
+
 キー位置の一覧が長く、文字列にすると `CONFIG_ZMK_CUSTOM_SETTINGS_VALUE_MAX_SIZE`（最大64バイト）に収まらない場合は、
 `hold-trigger-key-positions-text = "5-9, 15-19, 25-29";` のように範囲表記の既定値を併記してください（`ignore-key-positions-text` も同様）。
 
