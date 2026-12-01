@@ -1186,8 +1186,15 @@ static const char *const rht_flavor_option_labels[RHT_FLAVOR_COUNT] = {
 #define RHT_STRINGIFY_VA(...) RHT_STRINGIFY_VA_(__VA_ARGS__)
 #define RHT_STRINGIFY_VA_(...) #__VA_ARGS__
 
-#define RHT_POSITIONS_DEFAULT_STRING(n, prop)                                                      \
+#define RHT_POSITIONS_LIST_STRING(n, prop) \
     RHT_STRINGIFY_VA(DT_INST_FOREACH_PROP_ELEM_SEP(n, prop, DT_PROP_BY_IDX, (, )))
+
+// Default text of a positions setting: `<prop>-text` (e.g. "0-4, 10-14") when
+// the node has it, so long lists can be written compactly with ranges;
+// otherwise the array itself, stringified.
+#define RHT_POSITIONS_DEFAULT_STRING(n, prop) \
+    COND_CODE_1(DT_INST_NODE_HAS_PROP(n, prop##_text), (DT_INST_PROP(n, prop##_text)), \
+                (RHT_POSITIONS_LIST_STRING(n, prop)))
 
 #define RHT_DEFINE_INT(n, name, field, default_value, min, max)                                    \
     ZMK_CUSTOM_SETTING_DEFINE_WITH_CONSTRAINTS(                                                    \

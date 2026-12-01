@@ -50,12 +50,24 @@ properties:
     type: array
     required: false
     default: []
+  hold-trigger-key-positions-text:
+    type: string
+    required: false
+    description: |
+      Optional compact text for the runtime-settings default of
+      hold-trigger-key-positions, e.g. "5-9, 15-19, 25-29". Use it when the
+      stringified array would not fit CONFIG_ZMK_CUSTOM_SETTINGS_VALUE_MAX_SIZE.
+      It must describe the same positions as hold-trigger-key-positions.
   hold-trigger-on-release:
     type: boolean
   ignore-key-positions:
     type: array
     required: false
     default: []
+  ignore-key-positions-text:
+    type: string
+    required: false
+    description: Same as hold-trigger-key-positions-text, for ignore-key-positions.
   runtime-settings-label:
     type: string
     required: false
