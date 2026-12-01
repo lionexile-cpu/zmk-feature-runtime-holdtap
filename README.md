@@ -36,6 +36,9 @@ ZMK のホールドタップ（`&lt` / `&mt` / 自作ホールドタップ）の
 | `trigger_positions` | `hold-trigger-key-positions` | 文字列 | 長押しを許可するキー位置。`"5-9, 15-19, 32"` のようにカンマ区切り・範囲指定可。空で無効 |
 | `ignore_positions` | `ignore-key-positions` | 文字列 | 判定に使わないキー位置（同じ書式） |
 
+キー位置の一覧が長く、文字列にすると `CONFIG_ZMK_CUSTOM_SETTINGS_VALUE_MAX_SIZE`（最大64バイト）に収まらない場合は、
+`hold-trigger-key-positions-text = "5-9, 15-19, 25-29";` のように範囲表記の既定値を併記してください（`ignore-key-positions-text` も同様）。
+
 devicetree に書いた値が既定値です。DYA Studio のセクション「Reset」、または各項目の既定値ヒントで devicetree の値に戻せます。
 値を変えると即座に反映され、「Save」で再起動後も保持されます。
 
